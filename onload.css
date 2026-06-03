@@ -1,0 +1,20 @@
+
+.scrapee-selected-table {
+    outline: 3px solid #4F46E5 !important;
+    outline-offset: 3px;
+}
+
+.scrapee-selected-row {
+    background-color: rgba(79, 70, 229, 0.08) !important;
+}
+
+.scrapee-hover {
+    outline: 2px solid #FBBF24 !important;
+    outline-offset: 2px;
+    cursor: crosshair !important;
+}
+
+.scrapee-next-button {
+    outline: 3px solid #10B981 !important;
+    outline-offset: 3px;
+}

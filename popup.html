@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Instant Scrapee</title>
+    <!-- Prevent generic Chrome icon fallback on the taskbar -->
+    <link rel="shortcut icon" type="image/png" href="icons/icon64.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/icon16.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/icon32.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="icons/icon48.png">
+    <link rel="icon" type="image/png" sizes="64x64" href="icons/icon64.png">
+    <link rel="icon" type="image/png" sizes="128x128" href="icons/icon128.png">
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+
+<!-- Loading Overlay -->
+<div id="wait">
+    <div id="wait-box">
+        <div class="logo-mark">⚡</div>
+        <div class="spinner-ring"></div>
+        <p id="waitHeader">Detecting data on page...</p>
+        <p id="noResponseErr" class="err-msg" style="display:none"></p>
+    </div>
+</div>
+
+<!-- App Shell -->
+<div id="app" style="display:none">
+
+    <!-- Sidebar -->
+    <aside id="sidebar">
+        <div class="sidebar-header">
+            <span class="brand">⚡ Scrapee</span>
+        </div>
+
+        <!-- Stats -->
+        <div class="stat-card">
+            <div class="stat-row">
+                <span class="stat-label">Pages</span>
+                <span class="stat-val" id="statPages">0</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Total Rows</span>
+                <span class="stat-val accent" id="statRows">0</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Last Page</span>
+                <span class="stat-val" id="statLastPage">0</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Time</span>
+                <span class="stat-val" id="statTime">0s</span>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="sidebar-section">
+            <div class="section-title">Table</div>
+            <button id="wrongTable" class="sb-btn outline">↺ Try Another</button>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="section-title">Pagination</div>
+            <button id="nextButton"   class="sb-btn primary">🖱 Locate "Next"</button>
+            <button id="startScraping" class="sb-btn success" style="display:none">▶ Start Crawling</button>
+            <button id="stopScraping"  class="sb-btn danger"  style="display:none">⏹ Stop</button>
+
+            <label class="toggle-row">
+                <input type="checkbox" id="infiniteScroll">
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                <span>Infinite Scroll</span>
+            </label>
+            <div id="showMoreContainer" style="display:none; margin-left: 16px; margin-top: 8px; border-left: 2px solid rgba(255,255,255,0.15); padding-left: 8px;">
+                <label class="toggle-row" style="margin-bottom: 4px;">
+                    <input type="checkbox" id="useShowMore">
+                    <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                    <span style="font-size:12px;">Use "Show More" Button</span>
+                </label>
+                <button id="locateShowMore" class="sb-btn primary small" style="margin-top: 6px; display: none; font-size:11px; padding: 4px 8px; width: auto; min-width: 120px;">Locate "Show More"</button>
+            </div>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="section-title">Delay (seconds)</div>
+            <div class="input-row">
+                <label>Min <input id="crawlDelay" type="number" value="1" min="0" step="0.5" class="num-input"></label>
+                <label>Max <input id="maxWait"    type="number" value="20" min="1" step="1"   class="num-input"></label>
+            </div>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="section-title">Stop rules (live)</div>
+            <div class="input-row">
+                <label>Max pages
+                    <input id="maxPages" type="number" value="0" min="0" step="1" class="num-input">
+                </label>
+                <label>Max rows
+                    <input id="maxRows" type="number" value="0" min="0" step="10" class="num-input">
+                </label>
+            </div>
+            <div style="margin-top:6px;font-size:11px;color:rgba(255,255,255,0.55);line-height:1.35">
+                Set 0 = unlimited. Scraper appends whatever each page returns (10/25/50/etc).
+            </div>
+        </div>
+
+        <!-- Google Sheets -->
+        <div class="sidebar-section">
+            <div class="section-title">Google Sheets</div>
+            <div class="input-row" style="margin-bottom: 6px;">
+                <label>Webhook URL
+                    <input id="webhookUrl" type="text" class="text-input" placeholder="https://script.google.com/...">
+                </label>
+            </div>
+            <label class="toggle-row">
+                <input type="checkbox" id="liveAppend">
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                <span>Enable Live Append</span>
+            </label>
+        </div>
+
+        <!-- Export -->
+        <div class="sidebar-section export-section">
+            <div class="section-title">Export</div>
+            <button id="csvBtn"  class="sb-btn export full">⬇ CSV</button>
+            <button id="xlsxBtn" class="sb-btn export full">⬇ XLSX</button>
+            <button id="copyBtn" class="sb-btn outline full">⧉ Copy All</button>
+            <button id="resetColumns" class="sb-btn outline full" style="display:none">↩ Reset Columns</button>
+        </div>
+
+        <div id="inputError" class="sb-alert warn" style="display:none"></div>
+    </aside>
+
+    <!-- Main area -->
+    <main id="main">
+        <!-- Status strip -->
+        <div id="statusStrip" style="display:none">
+            <div id="statusDot" class="dot"></div>
+            <span id="statusMsg"></span>
+        </div>
+
+        <!-- Alerts -->
+        <div id="alerts">
+            <div id="error"        class="alert alert-danger"  style="display:none"></div>
+            <div id="finished"     class="alert alert-warn"    style="display:none"></div>
+            <div id="instructions" class="alert alert-info"    style="display:none"></div>
+        </div>
+
+        <!-- Progress bar -->
+        <div id="progressWrap" style="display:none">
+            <div id="progressBar"></div>
+        </div>
+
+        <!-- Data preview table -->
+        <div id="hot"></div>
+    </main>
+
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
